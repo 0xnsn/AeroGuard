@@ -3,7 +3,7 @@ import argparse
 import json
 from collections import Counter
 
-from pymavlink.dialects.v20 import all as mavlink
+from src.mavlink_gen import px4_dialect as mavlink
 from scapy.all import IP, UDP, PcapReader
 
 
