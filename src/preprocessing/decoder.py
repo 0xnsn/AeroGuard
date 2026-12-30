@@ -6,6 +6,8 @@ from collections import Counter
 from src.mavlink_gen import px4_dialect as mavlink
 from scapy.all import IP, UDP, PcapReader
 
+PX4_PORT = 18570  # PX4 MAVLink endpoint; direction is decided by IP and port together
+
 
 def decode_pcap(path, px4_ip, flight_id, scenario):
     """Yield one record (dict) per decoded MAVLink message."""
@@ -31,7 +33,7 @@ def decode_pcap(path, px4_ip, flight_id, scenario):
             yield {
                 "ts": float(pkt.time),
                 "frame_no": frame_no,  # pointer back to the raw packet in the pcap
-                "direction": "to_px4" if pkt[IP].dst == px4_ip else "from_px4",
+                "direction": "from_px4" if (pkt[IP].src, pkt[UDP].sport) == (px4_ip, PX4_PORT) else "to_px4",
                 "src_ip": pkt[IP].src,
                 "src_port": pkt[UDP].sport,
                 "dst_ip": pkt[IP].dst,
