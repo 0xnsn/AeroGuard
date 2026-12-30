@@ -1,0 +1,30 @@
+# AeroGuard allowlist: approved MAVLink sources and what each role may send.
+# Keep this file restricted (chmod 600) and review every change.
+
+roles:
+  gcs:
+    description: Ground control station, full command authority
+    allowed_messages: ["*"]
+  companion:
+    description: Onboard computer, offboard setpoints only, no arming
+    allowed_messages: [HEARTBEAT, PING, SET_POSITION_TARGET_LOCAL_NED, SET_POSITION_TARGET_GLOBAL_INT, SET_ATTITUDE_TARGET]
+  observer:
+    description: Read-only display, may only announce itself
+    allowed_messages: [HEARTBEAT, PING]
+
+vehicles:
+  - name: px4_sitl
+    sysid: 1
+    compid: 1
+    ip: 172.20.148.93
+    port: 18570
+    note: PX4 SITL inside WSL2 (WSL IP can change after restart)
+
+sources:
+  - name: qgc_windows
+    role: gcs
+    sysid: 255
+    compid: 190
+    ip: 172.20.144.1
+    port: 18570
+    note: QGroundControl on the Windows host, seen through the WSL2 NAT gateway
