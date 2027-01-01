@@ -1,0 +1,40 @@
+# AeroGuard allowlist TEMPLATE.
+# Copy this to config/allowlist.yaml and replace the example IP addresses and
+# ports with the ones from your own PX4 SITL / ground-station setup.
+# The addresses below use the TEST-NET-1 range (192.0.2.0/24, RFC 5737) and
+# are placeholders only. Keep your real allowlist restricted (chmod 600).
+
+roles:
+  gcs:
+    description: Ground control station, full command authority
+    allowed_messages: ["*"]
+  companion:
+    description: Onboard computer, offboard setpoints only, no arming
+    allowed_messages: [HEARTBEAT, PING, SET_POSITION_TARGET_LOCAL_NED, SET_POSITION_TARGET_GLOBAL_INT, SET_ATTITUDE_TARGET]
+  observer:
+    description: Read-only display, may only announce itself
+    allowed_messages: [HEARTBEAT, PING]
+
+vehicles:
+  - name: px4_sitl
+    sysid: 1
+    compid: 1
+    ip: 192.0.2.10        # <-- your PX4 host IP (on WSL2: `ip -4 addr show eth0`)
+    port: 18570
+    note: PX4 SITL (WSL IP can change after a restart)
+
+sources:
+  - name: qgc_windows
+    role: gcs
+    sysid: 255
+    compid: 190
+    ip: 192.0.2.1         # <-- your ground-station IP (WSL2 NAT gateway for a Windows host)
+    port: 18570
+    note: QGroundControl on the host
+  - name: onboard_companion
+    role: companion
+    sysid: 1
+    compid: 191
+    ip: 192.0.2.10        # <-- companion computer IP (shares the PX4 host in this test setup)
+    port: null
+    note: Onboard computer, offboard setpoints only

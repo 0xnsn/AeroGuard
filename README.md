@@ -118,6 +118,19 @@ rules are weakest at. The three layers together — rules (clean, explainable
 signal), supervised behaviour model (insider / subtle), anomaly baseline
 (unknown) — form a small defence-in-depth stack.
 
+## Configuration
+
+Approved identities and per-role permissions live in
+`config/allowlist.yaml`. The committed file uses the endpoints from our own
+test setup; `config/allowlist.example.yaml` is a documented template. Copy it
+and set the IPs and ports to match your PX4 host and ground station:
+
+    cp config/allowlist.example.yaml config/allowlist.yaml
+
+Each source is pinned to an IP (the signature of a spoofed GCS is a known
+identity arriving from the wrong endpoint). On WSL2 the PX4 host IP can
+change after a restart, so update it when it does.
+
 ## Running it
 
 Prerequisites: a PX4 SITL build and QGroundControl, plus the Python deps.
