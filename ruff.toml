@@ -1,0 +1,7 @@
+# Minimal lint config for AeroGuard.
+# The generated MAVLink dialect is excluded; line length (E501) is not enforced.
+extend-exclude = ["src/mavlink_gen"]
+
+[lint]
+select = ["E", "F"]
+ignore = ["E501"]

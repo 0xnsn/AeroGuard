@@ -1,0 +1,32 @@
+# Deterministic allowlist fixture for the unit tests ONLY.
+# These values are frozen test constants: editing config/allowlist.yaml for
+# your own setup must not change them, so the tests stay reproducible.
+roles:
+  gcs:
+    description: Ground control station, full command authority
+    allowed_messages: ["*"]
+  companion:
+    description: Onboard computer, offboard setpoints only, no arming
+    allowed_messages: [HEARTBEAT, PING, SET_POSITION_TARGET_LOCAL_NED, SET_POSITION_TARGET_GLOBAL_INT, SET_ATTITUDE_TARGET]
+  observer:
+    description: Read-only display, may only announce itself
+    allowed_messages: [HEARTBEAT, PING]
+vehicles:
+  - name: test_px4
+    sysid: 1
+    compid: 1
+    ip: 172.20.148.93
+    port: 18570
+sources:
+  - name: test_gcs
+    role: gcs
+    sysid: 255
+    compid: 190
+    ip: 172.20.144.1
+    port: 18570
+  - name: test_companion
+    role: companion
+    sysid: 1
+    compid: 191
+    ip: 172.20.148.93
+    port: null

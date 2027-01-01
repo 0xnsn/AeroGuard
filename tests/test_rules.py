@@ -5,10 +5,14 @@ replayed packet always arrives from a different endpoint, so R2 fires
 instead of R3. These tests exercise those rules directly by feeding
 crafted decoded messages into the engine.
 """
+import pathlib
 import unittest
 
 from src.detection.allowlist import Allowlist
 from src.detection.rules import RuleEngine
+
+
+FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "allowlist.test.yaml"
 
 
 def msg(**over):
@@ -37,7 +41,7 @@ def rules_fired(engine, messages):
 
 class RuleEngineTest(unittest.TestCase):
     def setUp(self):
-        self.al = Allowlist("config/allowlist.yaml")
+        self.al = Allowlist(str(FIXTURE))
 
     def engine(self):
         return RuleEngine(self.al)

@@ -1,8 +1,17 @@
 # AeroGuard
 
+[![ci](https://github.com/0xnsn/AeroGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/0xnsn/AeroGuard/actions/workflows/tests.yml)
+[![python](https://img.shields.io/badge/python-3.12-blue)](https://www.python.org/)
+[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![release](https://img.shields.io/github/v/release/0xnsn/AeroGuard)](https://github.com/0xnsn/AeroGuard/releases)
+
 A passive, rule- and ML-based intrusion detection system (IDS) for UAV MAVLink
 telemetry, built and evaluated against a PX4 software-in-the-loop (SITL)
-simulation.
+simulation. It runs offline, analysing captured traffic after the fact rather
+than inline in real time.
+
+See [`examples/sample_report.txt`](examples/sample_report.txt) for a real
+analyst report produced from the evaluation.
 
 AeroGuard listens to the MAVLink traffic between a ground control station
 (QGroundControl) and a PX4 flight stack and raises alerts when it sees
@@ -25,8 +34,15 @@ alerts; it does not block.
 
 ## Architecture
 
-    real traffic --[tcpdump]--> .pcap --[decoder]--> .jsonl --[rules + ML]--> alerts
-                    capture        raw      decode       detect
+```mermaid
+flowchart LR
+    traffic["Live MAVLink traffic"] -->|"tcpdump + BPF"| pcap[".pcap (raw evidence)"]
+    pcap -->|"decoder: scapy + pymavlink"| jsonl[".jsonl (decoded)"]
+    jsonl --> rules["Rule engine"]
+    jsonl --> ml["ML layer"]
+    rules --> alerts["Security + operational alerts"]
+    ml --> eval["Offline ML evaluation"]
+```
 
 - **Capture** (`tcpdump -i any`, BPF filter, privileges dropped with `-Z`):
   fast, in-kernel, and designed to minimise capture loss; the raw `.pcap` is kept as forensic evidence.
@@ -71,16 +87,21 @@ Five crafted attacks, run only against our own SITL on localhost:
 | A4 spoofed mission upload (MISSION_COUNT) | R2 + R4 |
 | A5 companion role violation (insider arms) | R4 role violation |
 
-A pure **replay** (R3) is proven by a unit test (`tests/test_rules.py`)
-rather than a live capture: on a single host a replayed packet necessarily
-arrives from a different endpoint, so R2 catches it; the pure same-endpoint
-replay signal cannot be produced live on one machine, so it is exercised
-directly in the engine.
+A pure **replay** (R3) is verified through a controlled unit test
+(`tests/test_rules.py`) rather than a live capture: on a single host a
+replayed packet necessarily arrives from a different endpoint, so R2 catches
+it, and the pure same-endpoint replay signal cannot be produced live on one
+machine. Live replay evaluation is outside the current experimental scope.
 
-**Result (`src/detection/score.py`): 5/5 attacks detected, 0/7 false
-positives on normal flights.** Normal flights still raise *operational*
+**Result (`src/detection/score.py`).** In this PX4 SITL evaluation a security
+alert was raised in all five attack-labelled flights and in none of the seven
+normal flights. This measures flight-level security-alert *presence*, not
+per-event classification accuracy. Normal flights still raise *operational*
 events (R0 capture gap, R5 reconnect, in-flight command audit) — real events,
-not attacks — reported separately from security alerts.
+not attacks — reported separately from security alerts. The analyst report
+(`examples/sample_report.txt`) lists only flights that raised at least one
+event; the full per-flight scoreboard for all twelve flights is in
+[`examples/sample_scoreboard.txt`](examples/sample_scoreboard.txt).
 
 ## Machine-learning layer (`src/ml/`)
 
@@ -112,9 +133,9 @@ rules already key on, so its perfect scores are expected, not independent
 confirmation. The behaviour-only precision/recall also use a tuned decision
 threshold, so all figures here are exploratory on a small simulated set.
 
-The model catches attacks without the obvious "new endpoint" marker, so it
-would also flag an insider that reuses a legitimate endpoint — the case the
-rules are weakest at. The three layers together — rules (clean, explainable
+The behavioural model shows promising results without explicit endpoint or
+identity features; its ability to generalize to independently labelled insider
+scenarios remains to be validated. The three layers together — rules (clean, explainable
 signal), supervised behaviour model (insider / subtle), anomaly baseline
 (unknown) — form a small defence-in-depth stack.
 
@@ -189,6 +210,22 @@ AeroGuard borrows the **signature + anomaly** split from classic network IDS
 complement **MAVLink 2 message signing**, the cryptographic layer that
 actually prevents spoofing; AeroGuard assumes signing may be absent (as in
 default PX4 SITL) and detects the resulting abuse.
+
+## Future work
+
+Planned for a later version, and deliberately not claimed yet:
+
+- independently annotated ground-truth labels, separate from the rule engine;
+- a larger, noisier dataset beyond SITL;
+- independent validation of the tuned ML threshold;
+- additional capture environments;
+- a small committed sample dataset for a fully offline demo.
+
+## References
+
+- PX4 Autopilot — https://docs.px4.io/
+- MAVLink — https://mavlink.io/
+- scikit-learn — https://scikit-learn.org/stable/
 
 ## License
 

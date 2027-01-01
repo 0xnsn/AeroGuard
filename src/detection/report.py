@@ -30,7 +30,7 @@ def show(alerts, title):
 
 def main():
     p = argparse.ArgumentParser(description="Readable report from an AeroGuard alert feed")
-    p.add_argument("alerts", nargs="?", default="data/processed/alarms.jsonl")
+    p.add_argument("alerts", nargs="?", default="data/alerts/alarms.jsonl")
     args = p.parse_args()
 
     by_flight = load(args.alerts)

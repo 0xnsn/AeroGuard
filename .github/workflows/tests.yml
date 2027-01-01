@@ -1,7 +1,9 @@
-name: tests
+name: ci
 on: [push, pull_request]
+
 jobs:
   unit:
+    name: rule-engine unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,3 +12,26 @@ jobs:
           python-version: "3.12"
       - run: pip install PyYAML
       - run: python -m unittest tests.test_rules -v
+
+  install:
+    name: full install and import check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pip check
+      - run: python -c "import importlib; [importlib.import_module(m) for m in ['src.detection.rules','src.detection.allowlist','src.detection.report','src.detection.score','src.preprocessing.decoder','src.preprocessing.converter','src.ml.features','src.ml.classify','src.ml.detect']]; print('all modules import OK')"
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check

@@ -1,0 +1,18 @@
+flight                       type    security  ops  verdict        rules
+--------------------------------------------------------------------------------------------
+arm_autodisarm_02            normal         0    0  clean          -
+arm_disarm_01                normal         0    0  clean          -
+attack_fake_mission          ATTACK         2    0  DETECTED       R2,R4
+attack_fake_setmode          ATTACK         2    0  DETECTED       R2,R4
+attack_foreign_id            ATTACK         3    0  DETECTED       R1,R4,R6
+attack_role_violation        ATTACK         1    0  DETECTED       R4
+attack_spoof_gcs             ATTACK         2    0  DETECTED       R2,R4
+mission_rtl_01               normal         0    3  clean          R0,R4
+qgc_reconnect_01             normal         0    1  clean          R5
+qgc_takeoff_land_01          normal         0    1  clean          R4
+takeoff_hold_land_01         normal         0    0  clean          -
+test_idle                    normal         0    0  clean          -
+--------------------------------------------------------------------------------------------
+attacks detected : 5/5
+false positives  : 0/7 normal flights raised a security alert
+operational events on normal flights: 5 (sensor health, reconnect, in-flight audit)
