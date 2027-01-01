@@ -29,15 +29,15 @@ alerts; it does not block.
                     capture        raw      decode       detect
 
 - **Capture** (`tcpdump -i any`, BPF filter, privileges dropped with `-Z`):
-  fast, in-kernel, lossless; the raw `.pcap` is kept as forensic evidence.
+  fast, in-kernel, and designed to minimise capture loss; the raw `.pcap` is kept as forensic evidence.
 - **Decode** (`src/preprocessing/decoder.py`, scapy + pymavlink with a
   PX4-generated dialect): structured JSONL, per-source parsing, direction
   resolved from source IP and port.
 - **Detect**: an authoritative rule engine plus a secondary ML layer.
 
-Separating capture from analysis means the slow Python analysis never drops
-packets, and decoded data can be regenerated from the `.pcap` without
-re-flying.
+Separating capture from analysis keeps the slow Python analysis off the
+capture path, so decoding does not itself cause dropped packets, and decoded
+data can be regenerated from the `.pcap` without re-flying.
 
 ## Detection rules (`src/detection/rules.py`)
 
@@ -102,6 +102,16 @@ it is always tested on a flight it never trained on:
 | behaviour only (no endpoint/identity) | 0.82 | 0.90 | 0.999 |
 | behaviour + structure | 1.00 | 1.00 | 1.000 |
 
+**On the labels and thresholds.** The per-window `malicious` labels are
+derived from the rule engine's own allowlist decisions, so these numbers
+measure how separable attack behaviour is on this dataset, not validation
+against independent ground truth. The behaviour-only row (no endpoint or
+identity features) is the meaningful result: attacks are separable from
+behaviour alone. The behaviour+structure row reuses the very signals the
+rules already key on, so its perfect scores are expected, not independent
+confirmation. The behaviour-only precision/recall also use a tuned decision
+threshold, so all figures here are exploratory on a small simulated set.
+
 The model catches attacks without the obvious "new endpoint" marker, so it
 would also flag an insider that reuses a legitimate endpoint — the case the
 rules are weakest at. The three layers together — rules (clean, explainable
@@ -110,29 +120,42 @@ signal), supervised behaviour model (insider / subtle), anomaly baseline
 
 ## Running it
 
-Prerequisites: a PX4 SITL build and QGroundControl, plus Python deps.
+Prerequisites: a PX4 SITL build and QGroundControl, plus the Python deps.
+Telemetry and generated outputs are not committed; you capture your own.
 
     python -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
 
     # 1. capture traffic while flying in SITL
+    mkdir -p data/raw data/processed data/alerts
     sudo tcpdump -i any -n 'udp port 18570' -w data/raw/flight.pcap -Z "$USER"
 
-    # 2. decode to JSONL
+    # 2. decode to JSONL (set <WSL_IP> to your PX4 host address)
     python -m src.preprocessing.decoder data/raw/flight.pcap --px4-ip <WSL_IP> \
         --out data/processed/flight.jsonl --flight-id flight --scenario normal
 
-    # 3. rules, scoreboard, analyst report
-    python -m src.detection.rules data/processed/flight.jsonl
+    # 3. rules -> alarm feed -> analyst report -> scoreboard
+    python -m src.detection.rules data/processed/*.jsonl --out data/alerts/alarms.jsonl
+    python -m src.detection.report data/alerts/alarms.jsonl
     python -m src.detection.score
-    python -m src.detection.report
 
-    # 4. features and ML layer
-    python -m src.preprocessing.converter data/processed/*.jsonl --out data/processed/messages.csv
-    python -m src.ml.features && python -m src.ml.classify
-
-    # tests
+    # rule unit tests (no capture or PX4 needed)
     python -m unittest tests.test_rules -v
+
+Alarm feeds are written under `data/alerts/`, kept separate from the decoded
+telemetry in `data/processed/` so they are never re-parsed as flights.
+
+### Full ML evaluation
+
+The supervised model uses leave-one-flight-out cross-validation, so it needs
+several recorded flights (normal and attack) in `data/processed/`, not a
+single capture:
+
+    mkdir -p data/ml
+    python -m src.preprocessing.converter data/processed/*.jsonl --out data/processed/messages.csv
+    python -m src.ml.features
+    python -m src.ml.classify      # supervised behavioural model
+    python -m src.ml.detect        # anomaly baseline
 
 ## Honest notes & limitations
 
