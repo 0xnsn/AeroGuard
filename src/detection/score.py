@@ -3,25 +3,31 @@ import argparse
 import glob
 import json
 from collections import Counter
+from pathlib import Path
 
 from src.detection.allowlist import Allowlist
 from src.detection.rules import RuleEngine
+from src.detection.severity import SECURITY_SEVERITIES
 
 ATTACK_PREFIX = "attack_"
-SECURITY = {"critical", "high"}          # a real attack signal
-OPERATIONAL = {"medium", "warning", "info"}  # a real event, not an attack
 
 
 def run(path, al):
     engine = RuleEngine(al)
     sev = Counter()
     rules = Counter()
+    flight_id = None
     with open(path) as fh:
         for line in fh:
-            for a in engine.process(json.loads(line)):
+            line = line.strip()
+            if not line:
+                continue
+            rec = json.loads(line)
+            flight_id = flight_id or rec.get("flight_id")
+            for a in engine.process(rec):
                 sev[a["severity"]] += 1
                 rules[a["rule"].split("_")[0]] += 1
-    return sev, rules
+    return flight_id, sev, rules
 
 
 def verdict(is_attack, security_hits):
@@ -39,12 +45,16 @@ def main():
 
     rows = []
     for path in sorted(glob.glob(args.glob)):
-        name = path.split("/")[-1].replace(".jsonl", "")
+        flight_id, sev, rules = run(path, al)
+        name = flight_id or Path(path).stem
         is_attack = name.startswith(ATTACK_PREFIX)
-        sev, rules = run(path, al)
-        sec = sum(sev[s] for s in SECURITY)
-        ops = sum(sev[s] for s in OPERATIONAL)
+        sec = sum(c for k, c in sev.items() if k in SECURITY_SEVERITIES)
+        ops = sum(c for k, c in sev.items() if k not in SECURITY_SEVERITIES)
         rows.append((name, is_attack, sec, ops, sorted(rules), verdict(is_attack, sec)))
+
+    if not rows:
+        print(f"no flights found at {args.glob}")
+        return
 
     print(f'{"flight":28} {"type":7} {"security":>8} {"ops":>4}  {"verdict":14} rules')
     print("-" * 92)

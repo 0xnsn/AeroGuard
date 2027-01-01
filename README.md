@@ -191,6 +191,10 @@ single capture:
     python -m src.ml.classify      # supervised behavioural model
     python -m src.ml.detect        # anomaly baseline
 
+`detect.py` takes an optional `--holdout <flight_id ...>` to choose which
+normal flights are held out for evaluation; the default reproduces the
+original experiment.
+
 ## Honest notes & limitations
 
 - **Small dataset**: 7 normal + 5 attack flights, SITL only; metrics are on

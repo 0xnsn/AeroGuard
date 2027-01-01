@@ -26,12 +26,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--features", default="data/ml/features.csv")
     ap.add_argument("--contamination", type=float, default=0.02)
+    ap.add_argument("--holdout", nargs="*", default=None,
+                    help="normal flight_ids to hold out for evaluation "
+                         "(default: the two from the original experiment)")
     args = ap.parse_args()
     df = pd.read_csv(args.features)
+    holdout = set(args.holdout) if args.holdout is not None else HOLDOUT_NORMAL
 
     is_normal = df["is_attack"] == 0
-    train = df[is_normal & ~df["flight_id"].isin(HOLDOUT_NORMAL)]
-    test = df[~is_normal | df["flight_id"].isin(HOLDOUT_NORMAL)].copy()
+    train = df[is_normal & ~df["flight_id"].isin(holdout)]
+    test = df[~is_normal | df["flight_id"].isin(holdout)].copy()
+    if train.empty or test.empty:
+        ap.error("empty train or evaluation set; check --holdout flight_ids "
+                 f"(known normals: {sorted(df[is_normal]['flight_id'].unique())})")
 
     model = make_pipeline(
         StandardScaler(),

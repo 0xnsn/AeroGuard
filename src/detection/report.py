@@ -3,8 +3,9 @@ import argparse
 import json
 from collections import defaultdict
 
+from src.detection.severity import SECURITY_SEVERITIES as SECURITY
+
 ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "warning": 4, "info": 5}
-SECURITY = {"critical", "high"}
 
 
 def load(path):
