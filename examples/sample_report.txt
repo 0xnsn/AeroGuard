@@ -1,0 +1,58 @@
+
+=== attack_fake_mission_01 === [SECURITY INCIDENT]  2 security / 0 operational
+  security alerts (investigate):
+    [critical] R2_identity_spoof              frame 11045    255/190 belongs to qgc_windows but came from 172.20.148.93:53650
+               source 172.20.148.93:53650 (sysid/compid 255/190, HEARTBEAT)
+    [critical] R4_critical_from_untrusted     frame 11046    MISSION_COUNT from untrusted source
+               source 172.20.148.93:53650 (sysid/compid 255/190, MISSION_COUNT)
+
+=== attack_fake_setmode === [SECURITY INCIDENT]  2 security / 0 operational
+  security alerts (investigate):
+    [critical] R2_identity_spoof              frame 2803     255/190 belongs to qgc_windows but came from 172.20.148.93:44837
+               source 172.20.148.93:44837 (sysid/compid 255/190, HEARTBEAT)
+    [critical] R4_critical_from_untrusted     frame 2804     SET_MODE from untrusted source
+               source 172.20.148.93:44837 (sysid/compid 255/190, SET_MODE)
+
+=== attack_foreign_id === [SECURITY INCIDENT]  3 security / 0 operational
+  security alerts (investigate):
+    [critical] R4_critical_from_untrusted     frame 5687     COMMAND_LONG:COMPONENT_ARM_DISARM from untrusted source
+               source 172.20.148.93:48739 (sysid/compid 99/1, COMMAND_LONG)
+    [critical] R6_unexplained_external_arm    frame 5692     armed by external command, no approved arm command seen
+               source 172.20.148.93:18570 (sysid/compid 1/1, EVENT)
+    [high    ] R1_unknown_source              frame 5686     unapproved identity 99/1
+               source 172.20.148.93:48739 (sysid/compid 99/1, HEARTBEAT)
+
+=== attack_role_violation === [SECURITY INCIDENT]  1 security / 0 operational
+  security alerts (investigate):
+    [high    ] R4_role_violation              frame 2241     companion onboard_companion may not send COMMAND_LONG
+               source 172.20.148.93:39065 (sysid/compid 1/191, COMMAND_LONG)
+
+=== attack_spoof_gcs === [SECURITY INCIDENT]  2 security / 0 operational
+  security alerts (investigate):
+    [critical] R2_identity_spoof              frame 3321     255/190 belongs to qgc_windows but came from 172.20.148.93:46745
+               source 172.20.148.93:46745 (sysid/compid 255/190, HEARTBEAT)
+    [critical] R4_critical_from_untrusted     frame 3322     COMMAND_LONG:NAV_RETURN_TO_LAUNCH from untrusted source
+               source 172.20.148.93:46745 (sysid/compid 255/190, COMMAND_LONG)
+
+=== mission_rtl_01 === [clean]  0 security / 3 operational
+  operational events (context, not an attack):
+    [warning ] R0_capture_gap                 frame 266302   no traffic captured for 109.7 s (sensor or host paused)
+               source 172.20.148.93:18570 (sysid/compid 1/1, ATTITUDE)
+    [warning ] R0_capture_gap                 frame 266455   no traffic captured for 4.0 s (sensor or host paused)
+               source 172.20.148.93:18570 (sysid/compid 1/1, ATTITUDE)
+    [info    ] R4_inflight_command_audit      frame 370826   SET_MODE while armed
+               source 172.20.144.1:18570 (sysid/compid 255/190, SET_MODE)
+
+=== qgc_reconnect_01 === [clean]  0 security / 1 operational
+  operational events (context, not an attack):
+    [medium  ] R5_gcs_heartbeat_gap           frame 23530    no heartbeat from qgc_windows for 15.8 s while the sensor was watching
+               source 172.20.144.1:18570 (sysid/compid 255/190, HEARTBEAT)
+
+=== qgc_takeoff_land_01 === [clean]  0 security / 1 operational
+  operational events (context, not an attack):
+    [info    ] R4_inflight_command_audit      frame 24678    SET_MODE while armed
+               source 172.20.144.1:18570 (sysid/compid 255/190, SET_MODE)
+
+----------------------------------------------------------------------
+total: 10 security alert(s), 5 operational event(s)
+To investigate: open the flight pcap in Wireshark, Go to packet by frame number.
