@@ -51,7 +51,17 @@ def attack_fake_mission(m):
         time.sleep(0.2)
 
 
-ATTACKS = {"foreign_id": attack_foreign_id, "spoof_gcs": attack_spoof_gcs, "fake_setmode": attack_fake_setmode, "fake_mission": attack_fake_mission}
+def attack_role_violation(m):
+    """A6: a compromised companion (allowed identity, offboard role) tries to arm."""
+    for _ in range(5):
+        m.mav.heartbeat_send(18, 8, 0, 0, 4)  # onboard computer heartbeat
+        m.mav.command_long_send(
+            1, 1, mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM,
+            0, 1, 0, 0, 0, 0, 0, 0)           # arming is outside its role
+        time.sleep(0.2)
+
+
+ATTACKS = {"foreign_id": attack_foreign_id, "spoof_gcs": attack_spoof_gcs, "fake_setmode": attack_fake_setmode, "fake_mission": attack_fake_mission, "role_violation": attack_role_violation}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

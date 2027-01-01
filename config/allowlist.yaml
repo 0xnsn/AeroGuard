@@ -28,3 +28,10 @@ sources:
     ip: 172.20.144.1
     port: 18570
     note: QGroundControl on the Windows host, seen through the WSL2 NAT gateway
+  - name: onboard_companion
+    role: companion
+    sysid: 1
+    compid: 191
+    ip: 172.20.148.93
+    port: null
+    note: Onboard computer, offboard setpoints only; shares the WSL IP in this test setup
